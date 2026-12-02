@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.13",
+    "date": "2026-12-02",
+    "title": "วิธีคิดราคาใหม่",
+    "title_en": "New pricing method",
+    "items": [
+      "ค่าชั่วโมงทำงาน 500 บาท/ชม. (รวมค่าเครื่อง ค่าไฟฟ้า ค่าช่าง และค่าทูล)",
+      "ค่าตั้งเครื่อง 30% ของค่าวัตถุดิบ",
+      "ค่าตั้งเวิร์กสเตชัน: กรอกราคาต่อชิ้นได้เองในตัวเลือกของชิ้นงาน",
+      "ปรับตัวเลขทั้งหมดได้ในพารามิเตอร์โรงงาน"
+    ],
+    "items_en": [
+      "Work rate 500 ฿/hr (covers machine, electricity, operator and tools)",
+      "Machine setting: 30% of the raw material cost",
+      "Workstation setting: type your own price per piece in each part's options",
+      "All numbers can be changed in Shop parameters"
+    ]
+  },
+  {
     "version": "1.12",
     "date": "2026-11-21",
     "title": "ปรับส่วนลดใหม่",

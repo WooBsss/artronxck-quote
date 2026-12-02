@@ -19,8 +19,8 @@
     'เปลี่ยนภาษา': 'Change language',
     'คำนวณราคางาน': 'Instant',
     'ทันที': 'machining quote',
-    'อัปโหลดไฟล์ 3D เลือกวัสดุและการชุบแข็ง แล้วรับราคาเป็นเงินบาท คำนวณจากน้ำหนักชิ้นงาน เวลาเครื่องจักร ค่าเครื่องจักร และค่าไฟฟ้า':
-      'Upload a 3D model, choose the material and hardening, and get a price in Thai Baht, calculated from part weight, machine time, machine cost and electricity.',
+    'อัปโหลดไฟล์ 3D เลือกวัสดุและการชุบแข็ง แล้วรับราคาเป็นเงินบาท คำนวณจากค่าวัตถุดิบ เวลาเครื่องจักร × ค่าชั่วโมงทำงาน และค่าตั้งเครื่อง':
+      'Upload a 3D model, choose the material and hardening, and get a price in Thai Baht, calculated from raw material, machine time × work rate, and machine setting.',
     'อัปโหลด STEP / STL / 3MF': 'Upload STEP / STL / 3MF',
     'เลือกวัสดุและตัวเลือก': 'Choose material & options',
     'รับราคาเป็นเงินบาท': 'Get a price in Baht',
@@ -49,6 +49,8 @@
     'เช่น ชุบแข็ง HRC 50–55, ชุบเฉพาะผิว, ชุบซิงค์': 'e.g. harden to HRC 50–55, case hardening, zinc plating',
     'ค่าพิกัดความเผื่อ': 'Tolerance',
     'รูเกลียว (รู / ชิ้น)': 'Threaded holes (per part)',
+    'ค่าตั้งเวิร์กสเตชัน (฿ / ชิ้น)': 'Workstation setting (฿ per piece)',
+    'กรอกราคาเอง ถ้าไม่มีให้ใส่ 0': 'Type your own price, 0 if none',
     'ใบรายงานการตรวจวัด (QC report)': 'Inspection report (QC report)',
     'ส่วนลด (ทั้งออเดอร์)': 'Discount (whole order)',
     'ไม่มีส่วนลด': 'No discount',
@@ -60,8 +62,8 @@
     'ชิ้น)': 'pcs)',
     'ราคานี้ยังไม่รวม VAT (คิด VAT ในสรุปใบเสนอราคา) เป็นราคาประเมินเบื้องต้น ราคาจริงอาจเปลี่ยนแปลงหลังวิศวกรตรวจสอบแบบ':
       'Prices exclude VAT (VAT is added in the quote summary). This is an estimate; the final price may change after an engineering review.',
-    'ราคาเครื่องจักร ค่าไฟฟ้า และค่าแรง ใช้คำนวณต้นทุนต่อชั่วโมง (บันทึกไว้ในเบราว์เซอร์นี้)':
-      'Machine price, electricity and labour are used to compute the hourly cost (saved in this browser).',
+    'ค่าชั่วโมงทำงานรวมค่าเครื่อง ค่าไฟฟ้า ค่าช่าง และค่าทูลแล้ว · ค่าตั้งเครื่องคิดเป็น % ของค่าวัตถุดิบ (บันทึกไว้ในเบราว์เซอร์นี้)':
+      'The work rate already covers the machine, electricity, operator and tools · machine setting is a % of the raw material cost (saved in this browser).',
     'คืนค่าเริ่มต้น': 'Reset to defaults',
     'คลังวัสดุ': 'Material library',
     'ความหนาแน่นใช้คำนวณน้ำหนักชิ้นงาน แก้ไขราคาให้ตรงกับซัพพลายเออร์ของคุณ (บาทต่อกิโลกรัม)':

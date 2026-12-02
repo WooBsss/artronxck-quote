@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CK PLUS QUOTE</title>
   <link rel="icon" href="assets/icon-256.png" />
-  <script src="i18n.js?v=20261202033527"></script>
-  <script src="theme.js?v=20261202033527"></script>
+  <script src="i18n.js?v=20261202034042"></script>
+  <script src="theme.js?v=20261202034042"></script>
   <meta name="description" content="อัปโหลดไฟล์ STEP, STL หรือ 3MF แล้วรับราคางาน CNC ทันทีเป็นเงินบาท" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <meta name="app-version" content="20261202033527" />
-  <link rel="stylesheet" href="styles.css?v=20261202033527" />
+  <meta name="app-version" content="20261202034042" />
+  <link rel="stylesheet" href="styles.css?v=20261202034042" />
   <script type="importmap">
   {
     "imports": {
@@ -58,7 +58,7 @@
     <div class="wrap hero-inner">
       <div>
         <h1>คำนวณราคางาน <span>CNC</span> ทันที</h1>
-        <p>อัปโหลดไฟล์ 3D เลือกวัสดุและการชุบแข็ง แล้วรับราคาเป็นเงินบาท คำนวณจากน้ำหนักชิ้นงาน เวลาเครื่องจักร ค่าเครื่องจักร และค่าไฟฟ้า</p>
+        <p>อัปโหลดไฟล์ 3D เลือกวัสดุและการชุบแข็ง แล้วรับราคาเป็นเงินบาท คำนวณจากค่าวัตถุดิบ เวลาเครื่องจักร × ค่าชั่วโมงทำงาน และค่าตั้งเครื่อง</p>
       </div>
       <ol class="steps">
         <li><span>1</span>อัปโหลด STEP / STL / 3MF</li>
@@ -152,6 +152,11 @@
               <label class="chk big"><input type="checkbox" id="qc" /> <span>ใบรายงานการตรวจวัด (QC report)</span></label>
             </div>
           </div>
+          <div class="field">
+            <label for="stationPrice">ค่าตั้งเวิร์กสเตชัน (฿ / ชิ้น)</label>
+            <input type="number" id="stationPrice" min="0" step="10" value="0" inputmode="decimal" />
+            <small class="muted">กรอกราคาเอง ถ้าไม่มีให้ใส่ 0</small>
+          </div>
           <div class="field customer-field">
             <label for="custType">ส่วนลด (ทั้งออเดอร์)</label>
             <select id="custType">
@@ -192,7 +197,7 @@
       <div class="section-head">
         <div>
           <h2>พารามิเตอร์โรงงาน</h2>
-          <p class="muted">ราคาเครื่องจักร ค่าไฟฟ้า และค่าแรง ใช้คำนวณต้นทุนต่อชั่วโมง (บันทึกไว้ในเบราว์เซอร์นี้)</p>
+          <p class="muted">ค่าชั่วโมงทำงานรวมค่าเครื่อง ค่าไฟฟ้า ค่าช่าง และค่าทูลแล้ว · ค่าตั้งเครื่องคิดเป็น % ของค่าวัตถุดิบ (บันทึกไว้ในเบราว์เซอร์นี้)</p>
         </div>
         <button class="btn small ghost" id="resetShop" type="button">คืนค่าเริ่มต้น</button>
       </div>
@@ -269,6 +274,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js.js" defer></script>
-  <script type="module" src="app.js?v=20261202033527"></script>
+  <script type="module" src="app.js?v=20261202034042"></script>
 </body>
 </html>

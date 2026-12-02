@@ -78,24 +78,15 @@ const custPct = (c) => (c === 'student' ? STUDENT_PCT : c === 'academy' ? clampP
 // label / unit / title are [Thai, English]
 const PARAM_GROUPS = [
   { title: ['เครื่องจักร', 'Machine'], icon: '⚙', params: [
-    { key: 'machinePrice', label: ['ราคาเครื่องจักร', 'Machine price'], unit: ['฿', '฿'], def: 3500000, step: 10000 },
-    { key: 'lifeYears', label: ['ระยะเวลาคิดค่าเสื่อมราคา', 'Depreciation period'], unit: ['ปี', 'years'], def: 10, step: 1 },
-    { key: 'hoursPerYear', label: ['ชั่วโมงทำงานต่อปี', 'Working hours per year'], unit: ['ชม.', 'hr'], def: 2400, step: 100 },
-    { key: 'maintPct', label: ['ค่าบำรุงรักษาต่อปี', 'Maintenance per year'], unit: ['% ของราคา', '% of price'], def: 5, step: 0.5 },
     { key: 'travelX', label: ['ระยะเดินแกน X', 'X travel'], unit: ['mm', 'mm'], def: 850, step: 10 },
     { key: 'travelY', label: ['ระยะเดินแกน Y', 'Y travel'], unit: ['mm', 'mm'], def: 500, step: 10 },
     { key: 'travelZ', label: ['ระยะเดินแกน Z', 'Z travel'], unit: ['mm', 'mm'], def: 500, step: 10 },
     { key: 'minWall', label: ['ความหนาผนังต่ำสุดที่กัดได้', 'Minimum machinable wall'], unit: ['mm', 'mm'], def: 1, step: 0.1 },
   ] },
-  { title: ['ไฟฟ้า', 'Electricity'], icon: 'ϟ', params: [
-    { key: 'powerKw', label: ['กำลังไฟเครื่อง (สปินเดิล + แกน)', 'Machine power (spindle + axes)'], unit: ['kW', 'kW'], def: 15, step: 0.5 },
-    { key: 'loadPct', label: ['โหลดเฉลี่ยขณะกัดงาน', 'Average load while cutting'], unit: ['%', '%'], def: 60, step: 5 },
-    { key: 'auxKw', label: ['อุปกรณ์เสริม (ปั๊มลม น้ำหล่อเย็น ไฟส่องสว่าง)', 'Auxiliary (compressor, coolant, lights)'], unit: ['kW', 'kW'], def: 3, step: 0.5 },
-    { key: 'elecRate', label: ['ค่าไฟฟ้าต่อหน่วย', 'Electricity rate'], unit: ['฿/kWh', '฿/kWh'], def: 4.18, step: 0.01 },
-  ] },
-  { title: ['ค่าแรงและการกัดงาน', 'Labour & machining'], icon: '⚒', params: [
-    { key: 'laborRate', label: ['ค่าแรงช่างควบคุมเครื่อง', 'Operator wage'], unit: ['฿/ชม.', '฿/hr'], def: 150, step: 5 },
-    { key: 'toolRate', label: ['ค่าสึกหรอทูล (ฐานอะลูมิเนียม)', 'Tool wear (aluminium baseline)'], unit: ['฿/ชม.', '฿/hr'], def: 60, step: 5 },
+  { title: ['ค่าชั่วโมงทำงานและการกัดงาน', 'Work rate & machining'], icon: '⚒', params: [
+    // one shop rate covers machine, electricity, operator and tooling
+    { key: 'workRate', label: ['ค่าชั่วโมงทำงาน (เครื่อง + ไฟฟ้า + ช่าง + ทูล)', 'Work rate (machine + power + operator + tools)'], unit: ['฿/ชม.', '฿/hr'], def: 500, step: 10 },
+    { key: 'settingPct', label: ['ค่าตั้งเครื่อง (คิดจากค่าวัตถุดิบ)', 'Machine setting (from raw material cost)'], unit: ['% ของค่าวัตถุดิบ', '% of material'], def: 30, step: 1 },
     { key: 'finishRate', label: ['ความเร็วกัดเก็บผิว (อะลูมิเนียม)', 'Finishing speed (aluminium)'], unit: ['cm²/นาที', 'cm²/min'], def: 25, step: 1 },
     { key: 'setupMin', label: ['เวลาตั้งเครื่องและจับยึดต่อล็อต', 'Setup & fixturing per batch'], unit: ['นาที', 'min'], def: 45, step: 5 },
     { key: 'progMin', label: ['เวลาเขียนโปรแกรม CAM ต่อแบบ', 'CAM programming per design'], unit: ['นาที', 'min'], def: 30, step: 5 },
@@ -353,7 +344,7 @@ async function handleFiles(fileList) {
       const ext = file.name.split('.').pop().toLowerCase();
       const part = {
         id: ++partSeq, name: file.name, ext, positions: pos, colors, geo,
-        unitScale: 1, materialId: materials[0].id, harden: 'none', hardenNote: '', tolId: 'std', qty: 1, threads: 0, qc: false,
+        unitScale: 1, materialId: materials[0].id, harden: 'none', hardenNote: '', tolId: 'std', qty: 1, threads: 0, stationPrice: 0, qc: false,
       };
       parts.push(part);
       selectPart(part.id);
@@ -397,20 +388,13 @@ function quote(part) {
   const cutMin = (roughMin + finishMin) * tol.f;
   const cycleMin = cutMin + S.handleMin;
 
-  // hourly rates
-  const depPerHr = S.machinePrice / Math.max(S.lifeYears * S.hoursPerYear, 1);
-  const maintPerHr = (S.machinePrice * S.maintPct) / 100 / Math.max(S.hoursPerYear, 1);
-  const machinePerHr = depPerHr + maintPerHr;
-
-  const kWh = (S.powerKw * (S.loadPct / 100) * cutMin + S.auxKw * cycleMin) / 60;
   const material = stockKg * m.price;
-  const machine = machinePerHr * (cycleMin / 60);
-  const electricity = kWh * S.elecRate;
-  const labor = S.laborRate * (cycleMin / 60);
-  const tooling = S.toolRate * m.wear * (cutMin / 60);
+  const machining = S.workRate * (cycleMin / 60);                   // work rate × machine time
+  const setting = (material * S.settingPct) / 100;                  // machine setting: % of raw material
+  const station = Math.max(0, Number(part.stationPrice) || 0);      // workstation setting, typed in per piece
 
   const setupHr = (S.setupMin + S.progMin) / 60;
-  const setupBatch = setupHr * (machinePerHr + S.laborRate + S.auxKw * S.elecRate);
+  const setupBatch = setupHr * S.workRate;
   const setup = setupBatch / qty;
   const hardened = part.harden === 'yes';
   const hardenBatch = hardened ? Math.max(S.hardenRate * partKg * qty, S.hardenMin) : 0;
@@ -420,7 +404,7 @@ function quote(part) {
   const qcBatch = part.qc ? S.qcPrice : 0;                           // one report per batch
   const inspection = qcBatch / qty;
 
-  const direct = material + machine + electricity + labor + tooling + setup + hardening + threading + inspection;
+  const direct = material + machining + setting + station + setup + hardening + threading + inspection;
   const overhead = (direct * S.overheadPct) / 100;
   const profit = ((direct + overhead) * S.profitPct) / 100;
   const listUnit = direct + overhead + profit;                       // price before customer discount
@@ -430,8 +414,8 @@ function quote(part) {
 
   return {
     m, tol, qty, dims, volCm3, areaCm2, stockDims, stockKg, partKg, removedCm3,
-    roughMin, finishMin, cutMin, cycleMin, machinePerHr, kWh,
-    material, machine, electricity, labor, tooling, setup, setupBatch,
+    roughMin, finishMin, cutMin, cycleMin,
+    material, machining, setting, station, setup, setupBatch,
     hardened, hardening, hardenBatch, hardenNote: (part.hardenNote || '').trim(),
     threads, threading, qc: !!part.qc, qcBatch, inspection,
     overhead, profit, listUnit, discPct, discount, unit, line: unit * qty,
@@ -636,6 +620,7 @@ function syncForm(part) {
   $('#hardenNote').value = part.hardenNote;
   $('#hardenNoteField').hidden = part.harden !== 'yes';
   $('#threads').value = part.threads || 0;
+  $('#stationPrice').value = part.stationPrice || 0;
   $('#qc').checked = !!part.qc;
   syncCustomer();
 }
@@ -701,7 +686,6 @@ function refresh(refit = false) {
     [L('ขนาดวัตถุดิบ', 'Raw stock'), `${sd} mm`],
     [L('น้ำหนักวัตถุดิบ', 'Stock weight'), weight(q.stockKg)],
     [L('เวลาเครื่อง / ชิ้น', 'Machine time / pc'), `${num(q.cycleMin, 1)} ${MIN}`],
-    [L('พลังงาน / ชิ้น', 'Energy / pc'), `${num(q.kWh, 3)} kWh`],
   ];
   $('#stats').innerHTML = stats.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderChecks(part, q);
@@ -710,12 +694,11 @@ function refresh(refit = false) {
   const row = (label, sub, v, cls = '') => `<tr${cls ? ` class="${cls}"` : ''}><td>${label}${sub ? `<span class="muted">${sub}</span>` : ''}</td><td class="n">${v < 0 ? '−' + baht(-v) : baht(v)}</td></tr>`;
   const rows = [
     row(L('ค่าวัตถุดิบ', 'Material'), `${L('วัตถุดิบ', 'stock')} ${weight(q.stockKg)} × ${baht(q.m.price)}/${KG}`, q.material),
-    row(L('ค่าเครื่องจักร', 'Machine cost'), `${num(q.cycleMin, 1)} ${MIN} × ${baht(q.machinePerHr)}/${HR} ${L('(ค่าเสื่อม + บำรุงรักษา)', '(depreciation + maintenance)')}`, q.machine),
-    row(L('ค่าไฟฟ้า', 'Electricity'), `${num(q.kWh, 3)} kWh × ${baht(shop.elecRate)}/${L('หน่วย', 'kWh')}`, q.electricity),
-    row(L('ค่าแรงช่าง', 'Operator labour'), `${num(q.cycleMin, 1)} ${MIN} × ${baht(shop.laborRate)}/${HR}`, q.labor),
-    row(L('ค่าสึกหรอทูล', 'Tool wear'), `${L('ตัวคูณการสึกหรอ', 'wear factor')} ×${num(q.m.wear, 1)}`, q.tooling),
-    row(L('ค่าตั้งเครื่องและเขียนโปรแกรม', 'Setup & programming'), `${baht(q.setupBatch)} ${BATCH} ÷ ${q.qty} ${PCS()}`, q.setup),
+    row(L('ค่าชั่วโมงทำงาน', 'Machining'), `${num(q.cycleMin, 1)} ${MIN} × ${baht(shop.workRate)}/${HR}`, q.machining),
+    row(L('ค่าตั้งเครื่อง', 'Machine setting'), `${num(shop.settingPct, shop.settingPct % 1 ? 1 : 0)}% ${L('ของค่าวัตถุดิบ', 'of material')} ${baht(q.material)}`, q.setting),
   ];
+  if (q.station) rows.push(row(L('ค่าตั้งเวิร์กสเตชัน', 'Workstation setting'), L('กรอกเอง ต่อชิ้น', 'entered by you, per piece'), q.station));
+  rows.push(row(L('ค่าเตรียมงานและเขียนโปรแกรม', 'Setup & programming'), `${num(shop.setupMin + shop.progMin, 0)} ${MIN} × ${baht(shop.workRate)}/${HR} = ${baht(q.setupBatch)} ${BATCH} ÷ ${q.qty} ${PCS()}`, q.setup));
   if (q.hardened) {
     const how = q.hardenBatch > shop.hardenRate * q.partKg * q.qty + 1e-9
       ? `${L('ขั้นต่ำ', 'minimum')} ${baht(shop.hardenMin)} ${BATCH} ÷ ${q.qty} ${PCS()}`
@@ -782,6 +765,7 @@ function renderSummary() {
   const body = t.lines.map(({ p, q }, i) => {
     const opts = [q.hardened ? L('ชุบแข็ง', 'Hardened') : L('ไม่ชุบแข็ง', 'No hardening'), esc(tolName(q.tol))];
     if (q.threads) opts.push(L(`เกลียว ${q.threads} รู`, `${q.threads} threaded holes`));
+    if (q.station) opts.push(L(`ตั้งเวิร์กสเตชัน ${baht(q.station)}/ชิ้น`, `workstation setting ${baht(q.station)}/pc`));
     if (q.qc) opts.push(L('มีใบรายงาน QC', 'QC report'));
     const err = worstLevel(designChecks(p, q)) === 'error';
     return `<tr>
@@ -815,16 +799,12 @@ function renderParams() {
 }
 
 function renderRates() {
-  const dep = shop.machinePrice / Math.max(shop.lifeYears * shop.hoursPerYear, 1);
-  const maint = (shop.machinePrice * shop.maintPct) / 100 / Math.max(shop.hoursPerYear, 1);
-  const elec = (shop.powerKw * shop.loadPct / 100 + shop.auxKw) * shop.elecRate;
-  const total = dep + maint + elec + shop.laborRate + shop.toolRate;
   const HR = L('ชม.', 'hr');
   $('#rateStrip').innerHTML = [
-    [L('ค่าเสื่อมราคา', 'Depreciation'), dep], [L('บำรุงรักษา', 'Maintenance'), maint], [L('ค่าไฟฟ้า', 'Electricity'), elec],
-    [L('ค่าแรงช่าง', 'Operator'), shop.laborRate], [L('ค่าทูล', 'Tooling'), shop.toolRate],
-  ].map(([k, v]) => `<span class="rate">${k} <b>${baht(v)}/${HR}</b></span>`).join('')
-    + `<span class="rate"><strong>${L('ต้นทุนเครื่องต่อชั่วโมง (อะลูมิเนียม ก่อนโสหุ้ยและกำไร)', 'Shop rate (aluminium, before overhead & profit)')}</strong> <b>${baht(total)}/${HR}</b></span>`;
+    [L('ค่าชั่วโมงทำงาน', 'Work rate'), `${baht(shop.workRate)}/${HR}`],
+    [L('ค่าตั้งเครื่อง', 'Machine setting'), `${num(shop.settingPct, shop.settingPct % 1 ? 1 : 0)}% ${L('ของค่าวัตถุดิบ', 'of material')}`],
+    [L('ค่าโสหุ้ย + กำไร', 'Overhead + profit'), `${num(shop.overheadPct, 0)}% + ${num(shop.profitPct, 0)}%`],
+  ].map(([k, v]) => `<span class="rate">${k} <b>${v}</b></span>`).join('');
 }
 
 // material library: one collapsible section (dropdown) per category; remembers which are open
@@ -907,6 +887,8 @@ function bind() {
   $('#tolerance').addEventListener('change', onPart((p, e) => { p.tolId = e.target.value; }));
   $('#threads').addEventListener('input', onPart((p, e) => { const v = Math.floor(Number(e.target.value)); p.threads = Number.isFinite(v) && v > 0 ? Math.min(v, 999) : 0; }));
   $('#threads').addEventListener('blur', () => { const p = selectedPart(); if (p) $('#threads').value = p.threads || 0; });
+  $('#stationPrice').addEventListener('input', onPart((p, e) => { const v = Number(e.target.value); p.stationPrice = Number.isFinite(v) && v > 0 ? Math.min(v, 1e7) : 0; }));
+  $('#stationPrice').addEventListener('blur', () => { const p = selectedPart(); if (p) $('#stationPrice').value = p.stationPrice || 0; });
   $('#qc').addEventListener('change', onPart((p, e) => { p.qc = e.target.checked; }));
   $('#custType').addEventListener('change', (e) => {
     customerType = CUSTOMERS[e.target.value] ? e.target.value : 'general';
@@ -1076,7 +1058,7 @@ function buildShareUrl() {
     v: 1, c: customerType, d: customerType === 'academy' ? academyDiscount : undefined,
     p: parts.map((p) => ({
       n: p.name, e: p.ext, u: p.unitScale, m: p.materialId, h: p.harden, hn: p.hardenNote || '', t: p.tolId, q: p.qty,
-      th: p.threads || 0, qc: p.qc ? 1 : 0,
+      th: p.threads || 0, sp: p.stationPrice || undefined, qc: p.qc ? 1 : 0,
       g: { v: r4(p.geo.volume), a: r4(p.geo.area), s: p.geo.size.map(r4), tr: p.geo.triangles, o: p.geo.openEdges || 0 },
     })),
   };
@@ -1130,7 +1112,8 @@ function loadFromLink() {
       materialId: materials.some((x) => x.id === s.m) ? s.m : materials[0].id,
       harden: s.h === 'yes' ? 'yes' : 'none', hardenNote: String(s.hn || '').slice(0, 300),
       tolId: TOLERANCES.some((t) => t.id === s.t) ? s.t : 'std',
-      qty: Math.min(Math.max(Math.floor(s.q) || 1, 1), 100000), threads: Math.min(Math.max(Math.floor(s.th) || 0, 0), 999), qc: !!s.qc,
+      qty: Math.min(Math.max(Math.floor(s.q) || 1, 1), 100000), threads: Math.min(Math.max(Math.floor(s.th) || 0, 0), 999),
+      stationPrice: Math.min(Math.max(Number(s.sp) || 0, 0), 1e7), qc: !!s.qc,
     });
   }
   if (parts.length) {
